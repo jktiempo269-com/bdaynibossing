@@ -14,6 +14,7 @@ let birthdayGifTimer;
 
 const blowThreshold = 0.06;
 const blowDuration = 180;
+const celebrationStorageKey = "birthday-candle-extinguished";
 
 function setStatus(message) {
   statusMessage.textContent = message;
@@ -65,8 +66,45 @@ function playCelebrationMusic() {
   const music = document.querySelector("#birthday-music");
   music.currentTime = 0;
   music.play().catch((error) => {
+    if (error && error.name === "NotAllowedError") {
+      setStatus("Tap or press a key to restart the birthday song.");
+      const retryPlayback = () => {
+        document.removeEventListener("pointerdown", retryPlayback);
+        document.removeEventListener("keydown", retryPlayback);
+        music.currentTime = 0;
+        music.play().then(() => {
+          setStatus("The flames are out. Make your wish!");
+        }).catch((retryError) => {
+          console.error("Could not play the birthday song.", retryError);
+          setStatus("Could not play the birthday song.");
+        });
+      };
+
+      document.addEventListener("pointerdown", retryPlayback);
+      document.addEventListener("keydown", retryPlayback);
+      return;
+    }
+
     console.error("Could not play the birthday song.", error);
+    setStatus("Could not play the birthday song.");
   });
+}
+
+function revealLetter() {
+  candle.classList.add("is-extinguished");
+  document.body.classList.add("letter-open");
+  document.querySelector(".letter-page").setAttribute("aria-hidden", "false");
+  document.querySelector(".candle-page").setAttribute("aria-hidden", "true");
+  showRandomBirthdayGif();
+}
+
+function hasSavedCelebration() {
+  try {
+    return sessionStorage.getItem(celebrationStorageKey) === "true";
+  } catch (error) {
+    console.error("Could not restore the birthday celebration state.", error);
+    return false;
+  }
 }
 
 function showRandomBirthdayGif() {
@@ -136,12 +174,13 @@ function blowOutCandle() {
   if (extinguished) return;
   stopMicrophone(true);
   extinguished = true;
-  candle.classList.add("is-extinguished");
-  document.body.classList.add("letter-open");
-  document.querySelector(".letter-page").setAttribute("aria-hidden", "false");
-  document.querySelector(".candle-page").setAttribute("aria-hidden", "true");
+  try {
+    sessionStorage.setItem(celebrationStorageKey, "true");
+  } catch (error) {
+    console.error("Could not save the birthday celebration state.", error);
+  }
+  revealLetter();
   throwConfetti();
-  showRandomBirthdayGif();
   setStatus("The flames are out. Make your wish!");
   playCelebrationMusic();
 }
@@ -270,6 +309,13 @@ async function resumeListening() {
 document.addEventListener("pointerdown", resumeListening);
 document.addEventListener("keydown", resumeListening);
 
-requestMicrophone().then((granted) => {
-  if (granted) startListening();
-});
+if (hasSavedCelebration()) {
+  extinguished = true;
+  revealLetter();
+  setStatus("The flames are out. Restarting the birthday song.");
+  playCelebrationMusic();
+} else {
+  requestMicrophone().then((granted) => {
+    if (granted) startListening();
+  });
+}
