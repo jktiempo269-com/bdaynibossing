@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Birthday Letter</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="index.js" defer></script>
+</head>
+<body>
+<audio id="birthday-music" src="./maligayang bati.mp3" preload="auto"></audio>
+<main>
+    <section class="candle-page" aria-label="Birthday cake">
+        <div class="cake">
+            <div class="plate"></div>
+            <div class="layer layer-bottom"></div>
+            <div class="layer layer-middle"></div>
+            <div class="layer layer-top"></div>
+            <div class="icing"></div>
+            <div class="drip drip1"></div>
+            <div class="drip drip2"></div>
+            <div class="drip drip3"></div>
+            <button class="candle" type="button" aria-label="Blow out the candle">
+                <span class="candle-digit">2<span class="flame"></span></span>
+                <span class="candle-digit">3<span class="flame"></span></span>
+            </button>
+        </div>
+        <div class="mic-controls">
+            <p id="mic-status" role="status" aria-live="polite">Blow toward your microphone, or tap the candle.</p>
+        </div>
+    </section>
+
+    <section class="letter-page" aria-label="Birthday letter" aria-hidden="true">
+        <img id="birthday-gif" class="birthday-gif" src="./gif.gif" alt="Birthday surprise">
+        <div class="letter-frame">
+            <div class="corner-flowers flowers-top" aria-hidden="true">
+                <span class="branch"><i></i><i></i></span>
+                <span class="bloom bloom-rose"></span>
+                <span class="bloom bloom-cream"></span>
+                <span class="bloom bloom-pink"></span>
+            </div>
+            <div class="corner-flowers flowers-bottom" aria-hidden="true">
+                <span class="branch"><i></i><i></i></span>
+                <span class="bloom bloom-rose"></span>
+                <span class="bloom bloom-cream"></span>
+                <span class="bloom bloom-pink"></span>
+            </div>
+            <div class="letter-copy">
+                <p class="letter-eyebrow">A little note just for you</p>
+                <div class="letter-divider" aria-hidden="true"><span></span>❀<span></span></div>
+                <h1>Happy Birthday</h1>
+                <p class="letter-message">Wishing you a day filled with beautiful moments, heartfelt laughter, and all the love you bring to everyone around you.</p>
+                <p class="letter-wish">May the year ahead bloom with joy, wonder, and lovely surprises.</p>
+                <div class="letter-signoff">With love, <span>♡</span></div>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>
