@@ -64,25 +64,7 @@ function throwConfetti() {
   window.setTimeout(() => burst.remove(), 6000);
 }
 
-function handleCelebrationMusicError(error, music) {
-  if (error && error.name === "NotAllowedError") {
-    setStatus("Tap or press a key to restart the birthday song.");
-    const retryPlayback = () => {
-      document.removeEventListener("pointerdown", retryPlayback);
-      document.removeEventListener("keydown", retryPlayback);
-      music.muted = false;
-      music.currentTime = 0;
-      music.play().catch((retryError) => {
-        console.error("Could not play the birthday song.", retryError);
-        setStatus("Could not play the birthday song.");
-      });
-    };
-
-    document.addEventListener("pointerdown", retryPlayback);
-    document.addEventListener("keydown", retryPlayback);
-    return;
-  }
-
+function handleCelebrationMusicError(error) {
   console.error("Could not play the birthday song.", error);
   setStatus("Could not play the birthday song.");
 }
@@ -91,7 +73,7 @@ function playCelebrationMusic() {
   const music = document.querySelector("#birthday-music");
   music.muted = false;
   music.currentTime = 0;
-  music.play().catch((error) => handleCelebrationMusicError(error, music));
+  music.play().catch(handleCelebrationMusicError);
 }
 
 function loadBirthdaySongBuffer(context) {
@@ -112,41 +94,38 @@ function loadBirthdaySongBuffer(context) {
   return birthdaySongBufferPromise;
 }
 
-function scheduleCelebrationMusic(userInitiated = false) {
+function scheduleCelebrationMusic(trigger = "automatic") {
   const music = document.querySelector("#birthday-music");
-  if (!userInitiated) {
+  if (trigger === "microphone") {
     const context = audioContext;
-    if (
-      context &&
-      context.state === "running" &&
-      birthdaySongBufferPromise
-    ) {
-      const startedAt = performance.now();
-      birthdaySongBufferPromise.then((buffer) => {
-        const remainingDelay = Math.max(
-          0,
-          birthdaySongDelay - (performance.now() - startedAt),
-        );
-        if (!buffer) {
-          window.setTimeout(playCelebrationMusic, remainingDelay);
-          return;
-        }
-
-        const source = context.createBufferSource();
-        source.buffer = buffer;
-        source.connect(context.destination);
-        source.start(context.currentTime + remainingDelay / 1000);
-      }).catch((error) => {
-        console.error("Could not play the birthday song through the microphone audio context.", error);
-        const remainingDelay = Math.max(
-          0,
-          birthdaySongDelay - (performance.now() - startedAt),
-        );
-        window.setTimeout(playCelebrationMusic, remainingDelay);
-      });
+    if (!context || context.state !== "running" || !birthdaySongBufferPromise) {
+      setStatus("Microphone audio is not ready to play the birthday song.");
       return;
     }
 
+    const startedAt = performance.now();
+    birthdaySongBufferPromise.then((buffer) => {
+      const remainingDelay = Math.max(
+        0,
+        birthdaySongDelay - (performance.now() - startedAt),
+      );
+      if (!buffer) {
+        setStatus("Could not load the birthday song.");
+        return;
+      }
+
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(context.destination);
+      source.start(context.currentTime + remainingDelay / 1000);
+    }).catch((error) => {
+      console.error("Could not play the birthday song through the microphone audio context.", error);
+      setStatus("Could not play the birthday song.");
+    });
+    return;
+  }
+
+  if (trigger !== "click") {
     window.setTimeout(playCelebrationMusic, birthdaySongDelay);
     return;
   }
@@ -165,7 +144,7 @@ function scheduleCelebrationMusic(userInitiated = false) {
     }, remainingDelay);
   }).catch((error) => {
     music.muted = false;
-    handleCelebrationMusicError(error, music);
+    handleCelebrationMusicError(error);
   });
 }
 
@@ -269,7 +248,7 @@ function blowOutCandle(event) {
   extinguished = true;
   rememberBirthdaySongStarted();
   setStatus("The flames are out. Make your wish!");
-  scheduleCelebrationMusic(Boolean(event && event.isTrusted));
+  scheduleCelebrationMusic(event && event.isTrusted ? "click" : "microphone");
   candle.classList.add("is-extinguished");
   document.body.classList.add("letter-open");
   document.querySelector(".letter-page").setAttribute("aria-hidden", "false");
@@ -404,7 +383,7 @@ document.addEventListener("pointerdown", resumeListening);
 document.addEventListener("keydown", resumeListening);
 
 if (shouldRestartBirthdaySong()) {
-  scheduleCelebrationMusic();
+  scheduleCelebrationMusic("automatic");
 }
 
 requestMicrophone().then((granted) => {
