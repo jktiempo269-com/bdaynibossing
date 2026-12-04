@@ -116,7 +116,10 @@ function scheduleCelebrationMusic(trigger = "automatic") {
 
       const source = context.createBufferSource();
       source.buffer = buffer;
-      source.connect(context.destination);
+      const gain = context.createGain();
+      gain.gain.value = 1.2;
+      source.connect(gain);
+      gain.connect(context.destination);
       source.start(context.currentTime + remainingDelay / 1000);
     }).catch((error) => {
       console.error("Could not play the birthday song through the microphone audio context.", error);
