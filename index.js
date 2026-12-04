@@ -10,11 +10,10 @@ let listening = false;
 let starting = false;
 let requesting = false;
 let extinguished = false;
-let birthdayGifTimer;
 
 const blowThreshold = 0.06;
 const blowDuration = 180;
-const celebrationStorageKey = "birthday-candle-extinguished";
+const birthdaySongStartedKey = "birthday-song-started";
 
 function setStatus(message) {
   statusMessage.textContent = message;
@@ -64,6 +63,7 @@ function throwConfetti() {
 
 function playCelebrationMusic() {
   const music = document.querySelector("#birthday-music");
+  music.pause();
   music.currentTime = 0;
   music.play().catch((error) => {
     if (error && error.name === "NotAllowedError") {
@@ -72,9 +72,7 @@ function playCelebrationMusic() {
         document.removeEventListener("pointerdown", retryPlayback);
         document.removeEventListener("keydown", retryPlayback);
         music.currentTime = 0;
-        music.play().then(() => {
-          setStatus("The flames are out. Make your wish!");
-        }).catch((retryError) => {
+        music.play().catch((retryError) => {
           console.error("Could not play the birthday song.", retryError);
           setStatus("Could not play the birthday song.");
         });
@@ -90,96 +88,32 @@ function playCelebrationMusic() {
   });
 }
 
-function revealLetter() {
-  candle.classList.add("is-extinguished");
-  document.body.classList.add("letter-open");
-  document.querySelector(".letter-page").setAttribute("aria-hidden", "false");
-  document.querySelector(".candle-page").setAttribute("aria-hidden", "true");
-  showRandomBirthdayGif();
+function rememberBirthdaySongStarted() {
+  try {
+    sessionStorage.setItem(birthdaySongStartedKey, "true");
+  } catch (error) {
+    console.error("Could not save the birthday song state.", error);
+  }
 }
 
-function hasSavedCelebration() {
+function shouldRestartBirthdaySong() {
   try {
-    return sessionStorage.getItem(celebrationStorageKey) === "true";
+    return sessionStorage.getItem(birthdaySongStartedKey) === "true";
   } catch (error) {
-    console.error("Could not restore the birthday celebration state.", error);
+    console.error("Could not restore the birthday song state.", error);
     return false;
   }
-}
-
-function showRandomBirthdayGif() {
-  const gif = document.querySelector("#birthday-gif");
-  const copy = document.querySelector(".letter-copy");
-  let previousLeft = 0;
-  let previousTop = 0;
-
-  function moveGif() {
-    const margin = 24;
-    const copyRect = copy.getBoundingClientRect();
-    const safeWidth = window.innerWidth <= 600 ? 130 : 190;
-    const safeHeight = 180;
-    const maxLeft = Math.max(margin, window.innerWidth - safeWidth - margin);
-    const maxTop = Math.max(margin, window.innerHeight - safeHeight - margin);
-    let left = margin;
-    let top = margin;
-
-    for (let attempt = 0; attempt < 80; attempt += 1) {
-      const candidateLeft = margin + Math.random() * (maxLeft - margin);
-      const candidateTop = margin + Math.random() * (maxTop - margin);
-      const candidateRect = {
-        left: candidateLeft - 12,
-        right: candidateLeft + safeWidth + 12,
-        top: candidateTop - 12,
-        bottom: candidateTop + safeHeight + 12,
-      };
-      const overlapsCopy =
-        candidateRect.right > copyRect.left &&
-        candidateRect.left < copyRect.right &&
-        candidateRect.bottom > copyRect.top &&
-        candidateRect.top < copyRect.bottom;
-
-      if (!overlapsCopy) {
-        left = candidateLeft;
-        top = candidateTop;
-        break;
-      }
-    }
-
-    const distanceMoved = Math.abs(left - previousLeft) + Math.abs(top - previousTop);
-    previousLeft = left;
-    previousTop = top;
-
-    gif.classList.remove("is-flipped", "is-bouncing", "is-wandering");
-    void gif.offsetWidth;
-    gif.style.width = `${safeWidth}px`;
-    gif.style.left = `${left}px`;
-    gif.style.top = `${top}px`;
-    gif.style.setProperty("--gif-tilt", `${Math.round(Math.random() * 30 - 15)}deg`);
-    gif.style.setProperty("--gif-scale", `${0.82 + Math.random() * 0.24}`);
-
-    if (Math.random() > 0.5) gif.classList.add("is-flipped");
-    if (distanceMoved > 200) gif.classList.add("is-bouncing");
-    if (Math.random() > 0.55) gif.classList.add("is-wandering");
-    gif.classList.add("is-visible");
-  }
-
-  moveGif();
-  if (!birthdayGifTimer) {
-    birthdayGifTimer = window.setInterval(moveGif, 2800);
-  }
-  window.addEventListener("resize", moveGif);
 }
 
 function blowOutCandle() {
   if (extinguished) return;
   stopMicrophone(true);
   extinguished = true;
-  try {
-    sessionStorage.setItem(celebrationStorageKey, "true");
-  } catch (error) {
-    console.error("Could not save the birthday celebration state.", error);
-  }
-  revealLetter();
+  rememberBirthdaySongStarted();
+  candle.classList.add("is-extinguished");
+  document.body.classList.add("letter-open");
+  document.querySelector(".letter-page").setAttribute("aria-hidden", "false");
+  document.querySelector(".candle-page").setAttribute("aria-hidden", "true");
   throwConfetti();
   setStatus("The flames are out. Make your wish!");
   playCelebrationMusic();
@@ -309,13 +243,10 @@ async function resumeListening() {
 document.addEventListener("pointerdown", resumeListening);
 document.addEventListener("keydown", resumeListening);
 
-if (hasSavedCelebration()) {
-  extinguished = true;
-  revealLetter();
-  setStatus("The flames are out. Restarting the birthday song.");
+if (shouldRestartBirthdaySong()) {
   playCelebrationMusic();
-} else {
-  requestMicrophone().then((granted) => {
-    if (granted) startListening();
-  });
 }
+
+requestMicrophone().then((granted) => {
+  if (granted) startListening();
+});
