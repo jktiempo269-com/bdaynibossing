@@ -10,6 +10,7 @@ let listening = false;
 let starting = false;
 let requesting = false;
 let extinguished = false;
+let birthdayGifTimer;
 
 const blowThreshold = 0.06;
 const blowDuration = 180;
@@ -88,6 +89,85 @@ function playCelebrationMusic() {
   });
 }
 
+function showRandomBirthdayGif() {
+  const gif = document.querySelector("#birthday-gif");
+  const copy = document.querySelector(".letter-copy");
+  let previousPosition;
+
+  function moveGif() {
+    const margin = 28;
+    const copyRect = copy.getBoundingClientRect();
+    const mobile = window.innerWidth <= 600;
+    const sizes = mobile ? [100, 84, 68, 52, 36] : [170, 150, 130];
+    let position;
+    let size;
+
+    for (const candidateSize of sizes) {
+      size = Math.min(candidateSize, window.innerWidth - margin * 2);
+      const height = size * (gif.naturalHeight / gif.naturalWidth || 1);
+      const maxLeft = window.innerWidth - size - margin;
+      const maxTop = window.innerHeight - height - margin;
+      const regions = [];
+      const topEnd = copyRect.top - height - margin;
+      const bottomStart = copyRect.bottom + margin;
+      const leftEnd = copyRect.left - size - margin;
+      const rightStart = copyRect.right + margin;
+
+      if (topEnd >= margin) {
+        regions.push({ leftMin: margin, leftMax: maxLeft, topMin: margin, topMax: Math.min(maxTop, topEnd) });
+      }
+      if (bottomStart <= maxTop) {
+        regions.push({ leftMin: margin, leftMax: maxLeft, topMin: bottomStart, topMax: maxTop });
+      }
+      if (leftEnd >= margin) {
+        regions.push({ leftMin: margin, leftMax: leftEnd, topMin: margin, topMax: maxTop });
+      }
+      if (rightStart <= maxLeft) {
+        regions.push({ leftMin: rightStart, leftMax: maxLeft, topMin: margin, topMax: maxTop });
+      }
+
+      if (regions.length > 0) {
+        const region = regions[Math.floor(Math.random() * regions.length)];
+        position = {
+          left: region.leftMin + Math.random() * Math.max(0, region.leftMax - region.leftMin),
+          top: region.topMin + Math.random() * Math.max(0, region.topMax - region.topMin),
+          height,
+        };
+        break;
+      }
+    }
+
+    if (!position) {
+      gif.classList.remove("is-visible");
+      return;
+    }
+
+    const distanceMoved = previousPosition
+      ? Math.abs(position.left - previousPosition.left) + Math.abs(position.top - previousPosition.top)
+      : 0;
+    previousPosition = position;
+
+    gif.classList.remove("is-flipped", "is-bouncing", "is-wandering");
+    void gif.offsetWidth;
+    gif.style.width = `${size}px`;
+    gif.style.left = `${position.left}px`;
+    gif.style.top = `${position.top}px`;
+    gif.style.setProperty("--gif-tilt", `${Math.round(Math.random() * 30 - 15)}deg`);
+    gif.style.setProperty("--gif-scale", `${0.82 + Math.random() * 0.24}`);
+    gif.style.setProperty("--gif-flip", Math.random() > 0.5 ? "-1" : "1");
+
+    if (distanceMoved > 200) gif.classList.add("is-bouncing");
+    if (Math.random() > 0.5) gif.classList.add("is-wandering");
+    gif.classList.add("is-visible");
+  }
+
+  moveGif();
+  if (!birthdayGifTimer) {
+    birthdayGifTimer = window.setInterval(moveGif, 2800);
+  }
+  window.addEventListener("resize", moveGif);
+}
+
 function rememberBirthdaySongStarted() {
   try {
     sessionStorage.setItem(birthdaySongStartedKey, "true");
@@ -110,13 +190,14 @@ function blowOutCandle() {
   stopMicrophone(true);
   extinguished = true;
   rememberBirthdaySongStarted();
+  setStatus("The flames are out. Make your wish!");
+  playCelebrationMusic();
   candle.classList.add("is-extinguished");
   document.body.classList.add("letter-open");
   document.querySelector(".letter-page").setAttribute("aria-hidden", "false");
   document.querySelector(".candle-page").setAttribute("aria-hidden", "true");
   throwConfetti();
-  setStatus("The flames are out. Make your wish!");
-  playCelebrationMusic();
+  showRandomBirthdayGif();
 }
 
 candle.addEventListener("click", blowOutCandle);
