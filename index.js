@@ -11,6 +11,7 @@ let starting = false;
 let requesting = false;
 let extinguished = false;
 let birthdayGifTimer;
+let birthdaySongBufferPromise;
 
 const blowThreshold = 0.06;
 const blowDuration = 180;
@@ -93,9 +94,59 @@ function playCelebrationMusic() {
   music.play().catch((error) => handleCelebrationMusicError(error, music));
 }
 
+function loadBirthdaySongBuffer(context) {
+  if (!birthdaySongBufferPromise) {
+    birthdaySongBufferPromise = fetch("./maligayang%20bati.mp3")
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Could not load the birthday song (${response.status}).`);
+        }
+        return response.arrayBuffer();
+      })
+      .then((audioData) => context.decodeAudioData(audioData))
+      .catch((error) => {
+        console.error("Could not prepare the birthday song for microphone playback.", error);
+        return null;
+      });
+  }
+  return birthdaySongBufferPromise;
+}
+
 function scheduleCelebrationMusic(userInitiated = false) {
   const music = document.querySelector("#birthday-music");
   if (!userInitiated) {
+    const context = audioContext;
+    if (
+      context &&
+      context.state === "running" &&
+      birthdaySongBufferPromise
+    ) {
+      const startedAt = performance.now();
+      birthdaySongBufferPromise.then((buffer) => {
+        const remainingDelay = Math.max(
+          0,
+          birthdaySongDelay - (performance.now() - startedAt),
+        );
+        if (!buffer) {
+          window.setTimeout(playCelebrationMusic, remainingDelay);
+          return;
+        }
+
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(context.destination);
+        source.start(context.currentTime + remainingDelay / 1000);
+      }).catch((error) => {
+        console.error("Could not play the birthday song through the microphone audio context.", error);
+        const remainingDelay = Math.max(
+          0,
+          birthdaySongDelay - (performance.now() - startedAt),
+        );
+        window.setTimeout(playCelebrationMusic, remainingDelay);
+      });
+      return;
+    }
+
     window.setTimeout(playCelebrationMusic, birthdaySongDelay);
     return;
   }
@@ -324,6 +375,7 @@ async function startListening() {
   starting = true;
   try {
     audioContext = new AudioContextConstructor();
+    loadBirthdaySongBuffer(audioContext);
     analyser = audioContext.createAnalyser();
     analyser.fftSize = 2048;
     audioContext.createMediaStreamSource(stream).connect(analyser);
