@@ -14,6 +14,7 @@ let birthdayGifTimer;
 
 const blowThreshold = 0.06;
 const blowDuration = 180;
+const birthdaySongDelay = 1000;
 const birthdaySongStartedKey = "birthday-song-started";
 
 function setStatus(message) {
@@ -86,6 +87,10 @@ function playCelebrationMusic() {
     console.error("Could not play the birthday song.", error);
     setStatus("Could not play the birthday song.");
   });
+}
+
+function scheduleCelebrationMusic() {
+  window.setTimeout(playCelebrationMusic, birthdaySongDelay);
 }
 
 function showRandomBirthdayGif() {
@@ -188,7 +193,7 @@ function blowOutCandle() {
   extinguished = true;
   rememberBirthdaySongStarted();
   setStatus("The flames are out. Make your wish!");
-  playCelebrationMusic();
+  scheduleCelebrationMusic();
   candle.classList.add("is-extinguished");
   document.body.classList.add("letter-open");
   document.querySelector(".letter-page").setAttribute("aria-hidden", "false");
@@ -322,7 +327,7 @@ document.addEventListener("pointerdown", resumeListening);
 document.addEventListener("keydown", resumeListening);
 
 if (shouldRestartBirthdaySong()) {
-  playCelebrationMusic();
+  scheduleCelebrationMusic();
 }
 
 requestMicrophone().then((granted) => {
