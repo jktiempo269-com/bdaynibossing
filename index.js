@@ -63,34 +63,59 @@ function throwConfetti() {
   window.setTimeout(() => burst.remove(), 6000);
 }
 
-function playCelebrationMusic() {
-  const music = document.querySelector("#birthday-music");
-  music.currentTime = 0;
-  music.play().catch((error) => {
-    if (error && error.name === "NotAllowedError") {
-      setStatus("Tap or press a key to restart the birthday song.");
-      const retryPlayback = () => {
-        document.removeEventListener("pointerdown", retryPlayback);
-        document.removeEventListener("keydown", retryPlayback);
-        music.currentTime = 0;
-        music.play().catch((retryError) => {
-          console.error("Could not play the birthday song.", retryError);
-          setStatus("Could not play the birthday song.");
-        });
-      };
+function handleCelebrationMusicError(error, music) {
+  if (error && error.name === "NotAllowedError") {
+    setStatus("Tap or press a key to restart the birthday song.");
+    const retryPlayback = () => {
+      document.removeEventListener("pointerdown", retryPlayback);
+      document.removeEventListener("keydown", retryPlayback);
+      music.muted = false;
+      music.currentTime = 0;
+      music.play().catch((retryError) => {
+        console.error("Could not play the birthday song.", retryError);
+        setStatus("Could not play the birthday song.");
+      });
+    };
 
-      document.addEventListener("pointerdown", retryPlayback);
-      document.addEventListener("keydown", retryPlayback);
-      return;
-    }
+    document.addEventListener("pointerdown", retryPlayback);
+    document.addEventListener("keydown", retryPlayback);
+    return;
+  }
 
-    console.error("Could not play the birthday song.", error);
-    setStatus("Could not play the birthday song.");
-  });
+  console.error("Could not play the birthday song.", error);
+  setStatus("Could not play the birthday song.");
 }
 
-function scheduleCelebrationMusic() {
-  window.setTimeout(playCelebrationMusic, birthdaySongDelay);
+function playCelebrationMusic() {
+  const music = document.querySelector("#birthday-music");
+  music.muted = false;
+  music.currentTime = 0;
+  music.play().catch((error) => handleCelebrationMusicError(error, music));
+}
+
+function scheduleCelebrationMusic(userInitiated = false) {
+  const music = document.querySelector("#birthday-music");
+  if (!userInitiated) {
+    window.setTimeout(playCelebrationMusic, birthdaySongDelay);
+    return;
+  }
+
+  const startedAt = performance.now();
+  music.muted = true;
+  music.currentTime = 0;
+  music.play().then(() => {
+    const remainingDelay = Math.max(
+      0,
+      birthdaySongDelay - (performance.now() - startedAt),
+    );
+    window.setTimeout(() => {
+      music.currentTime = 0;
+      music.muted = false;
+    }, remainingDelay);
+  }).catch((error) => {
+    music.muted = false;
+    handleCelebrationMusicError(error, music);
+  });
 }
 
 function showRandomBirthdayGif() {
@@ -187,13 +212,13 @@ function shouldRestartBirthdaySong() {
   }
 }
 
-function blowOutCandle() {
+function blowOutCandle(event) {
   if (extinguished) return;
   stopMicrophone(true);
   extinguished = true;
   rememberBirthdaySongStarted();
   setStatus("The flames are out. Make your wish!");
-  scheduleCelebrationMusic();
+  scheduleCelebrationMusic(Boolean(event && event.isTrusted));
   candle.classList.add("is-extinguished");
   document.body.classList.add("letter-open");
   document.querySelector(".letter-page").setAttribute("aria-hidden", "false");
