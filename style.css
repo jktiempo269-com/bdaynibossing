@@ -11,6 +11,23 @@ body {
   margin-top: -70px;
   margin-left: -125px;
 }
+
+.candle-instruction {
+  position: absolute;
+  top: clamp(12px, calc(50% - 250px), 180px);
+  left: 50%;
+  width: calc(100% - 32px);
+  margin: 0;
+  color: #f6ddc8;
+  font-family: Arial, sans-serif;
+  font-size: clamp(20px, 4.5vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  transform: translateX(-50%);
+}
+
 .cake > * {
   position: absolute;
 }
