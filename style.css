@@ -282,7 +282,7 @@ body.letter-open .letter-page {
 .birthday-gif {
   position: fixed;
   z-index: 25;
-  width: 150px;
+  width: 240px;
   max-width: calc(100vw - 28px);
   height: auto;
   border-radius: 16px;
@@ -290,32 +290,21 @@ body.letter-open .letter-page {
   opacity: 0;
   pointer-events: none;
   filter: drop-shadow(0 10px 18px rgba(78, 48, 58, 0.22));
-  transform: rotate(var(--gif-tilt, 0deg)) scaleX(var(--gif-flip, 1)) scale(0.7);
-  transition: left 650ms ease, top 650ms ease, opacity 180ms ease, transform 300ms ease;
+  transform: scale(0.84);
+  transition: opacity 180ms ease, transform 220ms ease;
 }
 
 body.letter-open .birthday-gif.is-visible {
   opacity: 1;
-  transform: rotate(var(--gif-tilt, 0deg)) scaleX(var(--gif-flip, 1)) scale(var(--gif-scale, 1));
+  transform: scaleX(1) scale(1);
 }
 
-body.letter-open .birthday-gif.is-bouncing {
-  animation: birthday-gif-bounce 650ms cubic-bezier(.2,.8,.2,1);
+.birthday-gif.is-flipped {
+  transform: scaleX(-1) scale(0.84);
 }
 
-body.letter-open .birthday-gif.is-wandering {
-  animation: birthday-gif-float 2s ease-in-out infinite;
-}
-
-@keyframes birthday-gif-bounce {
-  0% { transform: rotate(var(--gif-tilt, 0deg)) scale(0.6); }
-  55% { transform: rotate(var(--gif-tilt, 0deg)) scale(1.14); }
-  100% { transform: rotate(var(--gif-tilt, 0deg)) scale(var(--gif-scale, 1)); }
-}
-
-@keyframes birthday-gif-float {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -10px; }
+body.letter-open .birthday-gif.is-flipped.is-visible {
+  transform: scaleX(-1) scale(1);
 }
 
 .letter-frame {
@@ -333,12 +322,21 @@ body.letter-open .birthday-gif.is-wandering {
   box-shadow: 0 25px 80px rgba(104, 76, 52, 0.14), inset 0 0 70px rgba(213, 184, 142, 0.11);
 }
 
+body.letter-open .letter-frame {
+  animation: letter-card-arrive 420ms cubic-bezier(.2,.8,.2,1) both;
+}
+
 .letter-frame::before,
 .letter-frame::after {
   content: "✦";
   position: absolute;
   color: #c99a72;
   font-size: 15px;
+}
+
+body.letter-open .letter-frame::before,
+body.letter-open .letter-frame::after {
+  animation: letter-sparkle 2.4s ease-in-out infinite;
 }
 
 .letter-frame::before {
@@ -354,7 +352,10 @@ body.letter-open .birthday-gif.is-wandering {
 .letter-copy {
   max-width: 470px;
   text-align: center;
-  animation: letter-arrive 300ms ease both;
+}
+
+body.letter-open .letter-copy {
+  animation: letter-arrive 350ms ease both;
 }
 
 .letter-eyebrow {
@@ -389,6 +390,10 @@ body.letter-open .birthday-gif.is-wandering {
   font-weight: 400;
   line-height: 1;
   white-space: nowrap;
+}
+
+body.letter-open .letter-copy h1 {
+  animation: birthday-title-glow 3.2s ease-in-out 350ms infinite;
 }
 
 .letter-message,
@@ -498,6 +503,10 @@ body.letter-open .birthday-gif.is-wandering {
     radial-gradient(circle at center, #d6ad68 0 5px, transparent 6px);
 }
 
+body.letter-open .bloom {
+  animation: bloom-pulse 3.2s ease-in-out infinite;
+}
+
 .bloom-rose {
   top: 18px;
   left: 17px;
@@ -512,11 +521,30 @@ body.letter-open .birthday-gif.is-wandering {
   transform: rotate(12deg) scale(0.85);
 }
 
+body.letter-open .bloom-cream {
+  animation-delay: 400ms;
+}
+
 .bloom-pink {
   top: 119px;
   left: 30px;
   --petal: #c97982;
   transform: rotate(27deg) scale(0.68);
+}
+
+body.letter-open .bloom-pink {
+  animation-delay: 800ms;
+}
+
+@keyframes letter-card-arrive {
+  from {
+    opacity: 0.7;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes letter-arrive {
@@ -528,6 +556,21 @@ body.letter-open .birthday-gif.is-wandering {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+@keyframes letter-sparkle {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@keyframes birthday-title-glow {
+  0%, 100% { text-shadow: 0 0 0 rgba(156, 82, 92, 0); }
+  50% { text-shadow: 0 0 18px rgba(156, 82, 92, 0.28); }
+}
+
+@keyframes bloom-pulse {
+  0%, 100% { scale: 1; filter: saturate(1); }
+  50% { scale: 1.08; filter: saturate(1.2); }
 }
 
 @media (max-width: 600px) {
@@ -574,7 +617,7 @@ body.letter-open .birthday-gif.is-wandering {
   }
 
   .birthday-gif {
-    width: 100px;
+    width: 160px;
   }
 }
 
@@ -590,8 +633,13 @@ body.letter-open .birthday-gif.is-wandering {
     transition-duration: 0.01ms;
   }
 
-  .birthday-gif.is-bouncing,
-  .birthday-gif.is-wandering {
+  body.letter-open .letter-frame,
+  body.letter-open .letter-copy,
+  body.letter-open .letter-frame::before,
+  body.letter-open .letter-frame::after,
+  body.letter-open .letter-copy h1,
+  body.letter-open .bloom {
     animation-duration: 0.01ms;
+    animation-iteration-count: 1;
   }
 }

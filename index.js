@@ -64,7 +64,6 @@ function throwConfetti() {
 
 function playCelebrationMusic() {
   const music = document.querySelector("#birthday-music");
-  music.pause();
   music.currentTime = 0;
   music.play().catch((error) => {
     if (error && error.name === "NotAllowedError") {
@@ -92,18 +91,18 @@ function playCelebrationMusic() {
 function showRandomBirthdayGif() {
   const gif = document.querySelector("#birthday-gif");
   const copy = document.querySelector(".letter-copy");
-  let previousPosition;
 
   function moveGif() {
-    const margin = 28;
+    const margin = 22;
     const copyRect = copy.getBoundingClientRect();
     const mobile = window.innerWidth <= 600;
-    const sizes = mobile ? [100, 84, 68, 52, 36] : [170, 150, 130];
-    let position;
-    let size;
+    const sizes = mobile
+      ? [160, 140, 120, 108, 96, 84, 72, 60, 52, 44, 36]
+      : [300, 280, 260, 240, 220, 200, 180];
+    const placements = [];
 
     for (const candidateSize of sizes) {
-      size = Math.min(candidateSize, window.innerWidth - margin * 2);
+      const size = Math.min(candidateSize, window.innerWidth - margin * 2);
       const height = size * (gif.naturalHeight / gif.naturalWidth || 1);
       const maxLeft = window.innerWidth - size - margin;
       const maxTop = window.innerHeight - height - margin;
@@ -128,37 +127,35 @@ function showRandomBirthdayGif() {
 
       if (regions.length > 0) {
         const region = regions[Math.floor(Math.random() * regions.length)];
-        position = {
+        placements.push({
+          size,
           left: region.leftMin + Math.random() * Math.max(0, region.leftMax - region.leftMin),
           top: region.topMin + Math.random() * Math.max(0, region.topMax - region.topMin),
-          height,
-        };
-        break;
+        });
       }
     }
 
-    if (!position) {
+    if (placements.length === 0) {
       gif.classList.remove("is-visible");
       return;
     }
 
-    const distanceMoved = previousPosition
-      ? Math.abs(position.left - previousPosition.left) + Math.abs(position.top - previousPosition.top)
-      : 0;
-    previousPosition = position;
+    const choicePool = placements.slice(0, Math.min(3, placements.length));
+    const choice = choicePool[Math.floor(Math.random() * choicePool.length)];
+    const wasVisible = gif.classList.contains("is-visible");
+    gif.classList.remove("is-visible", "is-flipped");
+    gif.style.width = `${choice.size}px`;
+    gif.style.left = `${choice.left}px`;
+    gif.style.top = `${choice.top}px`;
+    if (Math.random() > 0.5) gif.classList.add("is-flipped");
 
-    gif.classList.remove("is-flipped", "is-bouncing", "is-wandering");
-    void gif.offsetWidth;
-    gif.style.width = `${size}px`;
-    gif.style.left = `${position.left}px`;
-    gif.style.top = `${position.top}px`;
-    gif.style.setProperty("--gif-tilt", `${Math.round(Math.random() * 30 - 15)}deg`);
-    gif.style.setProperty("--gif-scale", `${0.82 + Math.random() * 0.24}`);
-    gif.style.setProperty("--gif-flip", Math.random() > 0.5 ? "-1" : "1");
-
-    if (distanceMoved > 200) gif.classList.add("is-bouncing");
-    if (Math.random() > 0.5) gif.classList.add("is-wandering");
-    gif.classList.add("is-visible");
+    if (wasVisible) {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => gif.classList.add("is-visible"));
+      });
+    } else {
+      gif.classList.add("is-visible");
+    }
   }
 
   moveGif();
